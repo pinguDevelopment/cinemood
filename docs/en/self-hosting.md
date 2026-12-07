@@ -61,7 +61,8 @@ building, because the pages are prepared during the build.
 - **Home network only** (`http://192.168...`): `ALLOW_HTTP=1` (already set in the Docker image). Otherwise
   browsers would discard the round's sign-in cookies.
 - **Reachable from the internet**: always put it behind a reverse proxy with HTTPS (e.g. Caddy, Traefik,
-  Nginx Proxy Manager) and set `ALLOW_HTTP=0`.
+  Nginx Proxy Manager) and set `ALLOW_HTTP=0`. If the proxy sets `X-Forwarded-For`, also set
+  `TRUST_PROXY=1` so the rate limit sees the visitors' real addresses.
 
 ## All settings
 
@@ -73,7 +74,11 @@ building, because the pages are prepared during the build.
 | `TMDB_READ_TOKEN` | TMDB access for movies, posters and streaming services |
 | `APP_SECRET` | secret random value, never change it (otherwise all crews/links become invalid) |
 | `ALLOW_HTTP` | `1` = running without HTTPS is allowed |
-| `ALLOWED_ORIGINS` | additional allowed addresses, if the app is reachable under several names |
+| `ALLOWED_ORIGINS` | additional allowed addresses, if the app is reachable under several names (wildcards with `*` only during development) |
+| `TRUST_PROXY` | `1` = your own reverse proxy in front that sets `X-Forwarded-For`. Without it, visitors' copies of these headers are ignored |
+| `SECURITY_ALERT_WEBHOOK` | optional: https webhook (Discord, Slack) that gets a message when many requests are rejected |
+| `SECURITY_ALARM_THRESHOLD` | how many rejected requests in 5 minutes trigger the alarm (default 30) |
+| `DATABASE_CA_CERT` | Postgres only: CA certificate so the database's certificate is verified |
 
 With MariaDB and SQLite the app cleans up expired rounds itself (at most once per hour).
 

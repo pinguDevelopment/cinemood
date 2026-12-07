@@ -5,8 +5,15 @@
  *  - gleicher Host wie die Anfrage (normaler Fall), oder
  *  - in ALLOWED_ORIGINS eingetragen, z.B. "https://*.devtunnels.ms" für VS-Code-Port-Forwarding.
  *    Ein "*." am Anfang erlaubt genau eine oder mehrere Subdomains, nie die bloße Domain eines Fremden.
+ *    Solche Platzhalter gelten nur, wenn wildcards an ist (beim Entwickeln), nie in Produktion.
  */
-export function isAllowedOrigin(origin: string, requestHosts: string[], allowList: string[]): boolean {
+export function isAllowedOrigin(
+  origin: string,
+  requestHosts: string[],
+  allowList: string[],
+  opts: { wildcards?: boolean } = {},
+): boolean {
+  const wildcards = opts.wildcards ?? true;
   let url: URL;
   try {
     url = new URL(origin);
@@ -19,6 +26,7 @@ export function isAllowedOrigin(origin: string, requestHosts: string[], allowLis
     if (!e) return false;
     const m = e.match(/^(https?):\/\/\*\.(.+)$/);
     if (m) {
+      if (!wildcards) return false;
       const [, proto, suffix] = m;
       return url.protocol === `${proto}:` && url.host.endsWith(`.${suffix}`) && url.host.length > suffix.length + 1;
     }

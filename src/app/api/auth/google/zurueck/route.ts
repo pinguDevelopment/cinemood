@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { startAccountSession } from "@/lib/server/account";
 import { GOOGLE_COOKIE, appTicket, decodeState, finishGoogle } from "@/lib/server/google";
 import { dbReady } from "@/lib/server/db";
-import { limited } from "@/lib/server/guard";
+import { clientIp, limited } from "@/lib/server/guard";
+import { securityEvent } from "@/lib/server/security-log";
 
 /** Rücksprung von Google (über Supabase): Code einlösen und anmelden bzw. zurück an die Handy-App. */
 export async function GET(req: NextRequest) {
@@ -44,6 +45,7 @@ export async function GET(req: NextRequest) {
     return done(NextResponse.redirect(target, 303));
   } catch (err) {
     if (!(err instanceof Error && "status" in err)) console.error(err);
+    securityEvent("google-login-failed", { ip: clientIp(req), route: "login-google" });
     return failed();
   }
 }

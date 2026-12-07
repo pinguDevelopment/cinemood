@@ -60,6 +60,30 @@ final class Prefs {
         Uri uri = Uri.parse(s);
         String host = uri.getHost();
         if (host == null || host.isEmpty() || host.contains(" ")) return null;
+        if ("http".equalsIgnoreCase(uri.getScheme()) && !isLocalHost(host)) return null;
         return s;
+    }
+
+    /**
+     * Unverschlüsseltes http:// nur im Heimnetz (private IP-Adressen, localhost, .local, .lan, .home.arpa,
+     * fritz.box). Im Internet könnte sonst jeder im selben WLAN mitlesen und die Seite verändern.
+     */
+    static boolean isLocalHost(String host) {
+        String h = host.toLowerCase();
+        if (h.equals("localhost") || h.endsWith(".local") || h.endsWith(".lan") || h.endsWith(".home.arpa")
+                || h.equals("fritz.box") || h.endsWith(".fritz.box")) return true;
+        String[] p = h.split("\\.");
+        if (p.length != 4) return false;
+        int[] n = new int[4];
+        try {
+            for (int i = 0; i < 4; i++) {
+                n[i] = Integer.parseInt(p[i]);
+                if (n[i] < 0 || n[i] > 255) return false;
+            }
+        } catch (NumberFormatException e) {
+            return false;
+        }
+        return n[0] == 10 || n[0] == 127 || (n[0] == 192 && n[1] == 168) || (n[0] == 172 && n[1] >= 16 && n[1] <= 31)
+                || (n[0] == 169 && n[1] == 254) || (n[0] == 100 && n[1] >= 64 && n[1] <= 127);
     }
 }

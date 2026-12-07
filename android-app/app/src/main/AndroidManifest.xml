@@ -17,7 +17,7 @@
         </intent>
     </queries>
 
-    <!-- usesCleartextTraffic: erlaubt http:// für eigene Server im Heimnetz -->
+    <!-- usesCleartextTraffic: erlaubt http:// für eigene Server im Heimnetz (Prefs.normalize lässt http nur für Heimnetz-Adressen zu) -->
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"

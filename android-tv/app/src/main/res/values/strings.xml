@@ -13,7 +13,7 @@
     <string name="settings_reset">Default</string>
     <string name="settings_cancel">Cancel</string>
     <string name="settings_saved">Saved</string>
-    <string name="settings_invalid">That\'s not a valid address</string>
+    <string name="settings_invalid">That\'s not a valid address (http:// only works on your home network, otherwise use https://)</string>
     <string name="settings_keys">Open this screen any time with the Menu button or by holding OK for about a second.</string>
     <string name="settings_version">Version %1$s · Developed by pinguDevelopment</string>
     <string name="settings_reload">Reload page</string>

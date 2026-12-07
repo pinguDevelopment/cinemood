@@ -75,8 +75,6 @@ installieren → Cinemood** einschalten.
 
 Wer noch eine ältere App ohne den Knopf „Nach Updates suchen“ hat, aktualisiert einmal von Hand: die neue APK
 genauso installieren wie beim ersten Mal, die alte Version wird ersetzt und die Einstellungen bleiben
-erhalten. Alle Versionen sind mit demselben Schlüssel signiert
-(`android-tv/signing/sideload.jks`). Wer einen eigenen, geheimen Schlüssel möchte, legt in GitHub unter
-**Settings → Secrets and variables → Actions** die Secrets `CINEMOOD_KEYSTORE_B64` (die .jks-Datei
-als Base64), `CINEMOOD_KEYSTORE_PASSWORD`, `CINEMOOD_KEY_ALIAS` und `CINEMOOD_KEY_PASSWORD` an. Achtung:
-Nach einem Schlüsselwechsel muss die alte App einmal deinstalliert werden.
+erhalten. Alle Versionen sind mit demselben geheimen Schlüssel signiert. Er liegt nur in den GitHub-Secrets, nie im
+Repo: [Signier-Schlüssel einrichten](android-schluessel.md). Achtung: Nach einem Schlüsselwechsel muss die
+alte App einmal deinstalliert werden.

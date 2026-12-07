@@ -52,7 +52,7 @@ Ohne diese Einrichtung zeigt die App (und die Webseite) einfach keinen Google-Kn
 ## Eigener Server oder eigener Signier-Schlüssel
 
 - Andere Start-Adresse beim Bauen: In GitHub unter **Actions → Handy-App → Run workflow** eine Adresse eintragen.
-- Die App wird mit demselben Sideload-Schlüssel signiert wie die TV-App. Wer per GitHub-Secret
-  `CINEMOOD_KEYSTORE_B64` einen eigenen Schlüssel nutzt, trägt dessen SHA-256-Fingerabdruck in Vercel als
-  `ANDROID_CERT_SHA256` ein, sonst öffnen QR-Codes im Browser statt in der App
+- Die App wird mit demselben geheimen Schlüssel signiert wie die TV-App, siehe
+  [Signier-Schlüssel einrichten](android-schluessel.md). Wer einen anderen Schlüssel nutzt als den von
+  pinguDevelopment, trägt dessen SHA-256-Fingerabdruck in Vercel als `ANDROID_CERT_SHA256` ein, sonst öffnen QR-Codes im Browser statt in der App
   (`keytool -list -v -keystore eigener.jks` zeigt den Fingerabdruck).

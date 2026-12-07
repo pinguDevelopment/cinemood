@@ -5,6 +5,7 @@ import { sql } from "kysely";
 import { db, dbReady, dialect } from "./db";
 import { jsonError } from "./http";
 import { isAllowedOrigin, parseAllowList } from "../origin";
+import { securityEvent } from "./security-log";
 
 /**
  * CSRF-Schutz: Schreibende Requests müssen von derselben Origin kommen
@@ -12,9 +13,15 @@ import { isAllowedOrigin, parseAllowList } from "../origin";
  */
 export function checkSameOrigin(req: NextRequest): Response | null {
   const origin = req.headers.get("origin");
-  if (!origin) return jsonError(403, "Origin fehlt");
+  if (!origin) {
+    securityEvent("origin-blocked", { ip: clientIp(req), route: req.nextUrl.pathname });
+    return jsonError(403, "Origin fehlt");
+  }
   const hosts = [req.headers.get("x-forwarded-host") ?? "", req.headers.get("host") ?? ""];
-  if (!isAllowedOrigin(origin, hosts, parseAllowList(process.env.ALLOWED_ORIGINS))) {
+  // Platzhalter wie https://*.devtunnels.ms gelten nur beim Entwickeln: Solche Adressen kann sich jeder anlegen.
+  const production = process.env.NODE_ENV === "production";
+  if (!isAllowedOrigin(origin, hosts, parseAllowList(process.env.ALLOWED_ORIGINS), { wildcards: !production })) {
+    securityEvent("origin-blocked", { ip: clientIp(req), route: req.nextUrl.pathname });
     return jsonError(403, "Fremde Origin. Für Tunnel/Port-Forwarding die Adresse in ALLOWED_ORIGINS eintragen.");
   }
   if (!req.headers.get("content-type")?.startsWith("application/json")) {
@@ -42,18 +49,24 @@ export async function parseBody<T>(
 }
 
 // ---- Rate Limiting -------------------------------------------------------
-// Einfacher Token-Bucket im Speicher, reicht für eine Instanz / privaten Betrieb.
-// In Schritt 4 wird das für mehrere Instanzen auf einen gemeinsamen Speicher umgestellt.
+// Token-Bucket im Speicher (schnell, pro Server-Instanz). Für Endpunkte, bei denen Missbrauch weh tut,
+// zählt zusätzlich limitedShared über alle Instanzen in der Datenbank.
 
 type Bucket = { tokens: number; updated: number };
 const buckets = new Map<string, Bucket>();
 
+/**
+ * IP der Anfrage fürs Rate-Limit. IP-Header kann jeder Browser selbst mitschicken, deshalb:
+ *  - Vercel überschreibt x-real-ip und x-forwarded-for selbst, dort sind sie echt.
+ *  - Selbst gehostet (npm start, Docker) entfernt scripts/proxy-headers.cjs mitgeschickte Header,
+ *    Next.js trägt dann die echte Adresse der Verbindung in x-forwarded-for ein.
+ *  - TRUST_PROXY=1: eigener Reverse-Proxy davor, der die Header setzt.
+ */
 export function clientIp(req: NextRequest): string {
-  return (
-    req.headers.get("x-real-ip") ??
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    "unknown"
-  );
+  const xff = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const trusted = process.env.VERCEL === "1" || process.env.TRUST_PROXY === "1";
+  const ip = (trusted ? req.headers.get("x-real-ip")?.trim() : null) || xff || "unknown";
+  return ip.slice(0, 64);
 }
 
 /** true = erlaubt. `perMinute` Anfragen pro Minute, kurze Spitzen bis `burst`. */
@@ -84,9 +97,9 @@ export function limitKey(req: NextRequest, code?: string): string {
 }
 
 export function limited(req: NextRequest, name: string, perMinute: number, burst?: number, code?: string) {
-  return rateLimit(`${name}:${limitKey(req, code)}`, perMinute, burst)
-    ? null
-    : jsonError(429, "Zu viele Anfragen, bitte kurz warten");
+  if (rateLimit(`${name}:${limitKey(req, code)}`, perMinute, burst)) return null;
+  securityEvent("rate-limited", { ip: clientIp(req), route: name });
+  return jsonError(429, "Zu viele Anfragen, bitte kurz warten");
 }
 
 /**
@@ -94,20 +107,26 @@ export function limited(req: NextRequest, name: string, perMinute: number, burst
  * Missbrauch weh tut: Runde erstellen, beitreten (Code-Raten), TMDB-Suche, Abspann.
  * Vorher greift zusätzlich das schnelle In-Memory-Limit.
  */
-export async function limitedShared(req: NextRequest, name: string, perMinute: number, burst = perMinute) {
+export async function limitedShared(req: NextRequest, name: string, perMinute: number, burst = perMinute, failClosed = false) {
   const local = limited(req, name, perMinute, burst);
   if (local) return local;
-  return limitedSharedKey(`${name}:${clientIp(req)}`, perMinute, burst);
+  return limitedSharedKey(`${name}:${clientIp(req)}`, perMinute, burst, failClosed);
 }
 
-/** Wie limitedShared, aber mit eigenem Schlüssel (z. B. pro E-Mail-Adresse statt pro IP). */
-export async function limitedSharedKey(key: string, perMinute: number, burst = perMinute) {
+/**
+ * Wie limitedShared, aber mit eigenem Schlüssel (z. B. pro E-Mail-Adresse statt pro IP).
+ * Ist der Limit-Speicher kaputt, lassen normale Endpunkte die Anfrage durch (das schnelle Limit im
+ * Speicher greift trotzdem). Anmelde-Endpunkte (failClosed) lehnen dann lieber ab.
+ */
+export async function limitedSharedKey(key: string, perMinute: number, burst = perMinute, failClosed = false) {
   try {
     const ok = await rateHit(key.slice(0, 200), perMinute, burst);
-    return ok ? null : jsonError(429, "Zu viele Anfragen, bitte kurz warten");
+    if (ok) return null;
+    securityEvent("rate-limited", { route: key.split(":")[0] });
+    return jsonError(429, "Zu viele Anfragen, bitte kurz warten");
   } catch (err) {
     console.error(err);
-    return null; // Limit-Speicher kaputt: lieber durchlassen als die App lahmlegen
+    return failClosed ? jsonError(503, "Anmeldung gerade nicht möglich. Bitte später nochmal.") : null;
   }
 }
 

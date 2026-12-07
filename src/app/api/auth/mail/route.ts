@@ -8,14 +8,14 @@ import { hashSecret } from "@/lib/server/tokens";
 
 /** Anmelde-Mail mit Magic-Link und Code anfordern. */
 export async function POST(req: NextRequest) {
-  const blocked = checkSameOrigin(req) ?? (await limitedShared(req, "login-mail", 3, 6));
+  const blocked = checkSameOrigin(req) ?? (await limitedShared(req, "login-mail", 3, 6, true));
   if (blocked) return blocked;
   const body = await parseBody(req, loginMailSchema);
   if ("error" in body) return body.error;
   return handle(async () => {
     const { email } = body.data;
     // Zusätzlich pro Adresse begrenzen, damit niemand fremde Postfächer zuschüttet.
-    const perMail = await limitedSharedKey(`login-mail-addr:${hashSecret(email, env().APP_SECRET).slice(0, 32)}`, 1, 3);
+    const perMail = await limitedSharedKey(`login-mail-addr:${hashSecret(email, env().APP_SECRET).slice(0, 32)}`, 1, 3, true);
     if (perMail) return perMail;
     // Der Link führt zurück auf genau die Adresse, von der die Anfrage kam (localhost, Tunnel, Vercel).
     // Die Origin ist durch checkSameOrigin geprüft, Supabase prüft sie zusätzlich gegen die Redirect-URLs.

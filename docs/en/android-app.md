@@ -52,7 +52,7 @@ Without that setup, the app (and the website) simply shows no Google button.
 ## Your own server or your own signing key
 
 - Different start address at build time: on GitHub under **Actions → Handy-App → Run workflow**, enter an address.
-- The app is signed with the same sideload key as the TV app. If you use your own key via the GitHub secret
-  `CINEMOOD_KEYSTORE_B64`, enter its SHA-256 fingerprint in Vercel as
-  `ANDROID_CERT_SHA256`, otherwise QR codes open in the browser instead of the app
+- The app is signed with the same secret key as the TV app, see
+  [Set up the signing key](android-signing-key.md). If you use a different key than pinguDevelopment's,
+  enter its SHA-256 fingerprint in Vercel as `ANDROID_CERT_SHA256`, otherwise QR codes open in the browser instead of the app
   (`keytool -list -v -keystore your-own.jks` shows the fingerprint).
