@@ -48,6 +48,8 @@ siehe [docs/de/self-hosting.md](docs/de/self-hosting.md).
 - Login mit Google oder Mail einrichten: [docs/de/login-einrichten.md](docs/de/login-einrichten.md)
 - Train my Algorithm (eigenen Geschmack trainieren): [docs/de/train-my-algorithm.md](docs/de/train-my-algorithm.md)
 - Gemeinsame Watchlist (z. B. mit Partnerin oder Partner): [docs/de/gemeinsame-watchlist.md](docs/de/gemeinsame-watchlist.md)
+- Sicherheits-Checkliste für den Betrieb: [docs/de/sicherheit-checkliste.md](docs/de/sicherheit-checkliste.md)
+- Signier-Schlüssel der Android-Apps: [docs/de/android-schluessel.md](docs/de/android-schluessel.md)
 
 ## Sicherheitsmodell (Kurzfassung)
 

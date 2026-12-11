@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { startAccountSession } from "@/lib/server/account";
 import { redeemAppTicket } from "@/lib/server/google";
-import { limitedShared } from "@/lib/server/guard";
+import { clientIp, limitedShared } from "@/lib/server/guard";
+import { db, isUniqueViolation } from "@/lib/server/db";
+import { securityEvent } from "@/lib/server/security-log";
 import { handle } from "@/lib/server/http";
 
 /**
@@ -11,10 +13,13 @@ import { handle } from "@/lib/server/http";
  * so kann keine fremde Seite jemanden heimlich in ein anderes Konto einloggen.
  */
 export async function POST(req: NextRequest) {
-  const blocked = await limitedShared(req, "login-app", 10, 15);
+  const blocked = await limitedShared(req, "login-app", 10, 15, true);
   if (blocked) return blocked;
   const origin = req.nextUrl.origin;
-  const fail = () => NextResponse.redirect(new URL("/konto?google=fehler", origin), 303);
+  const fail = () => {
+    securityEvent("app-login-failed", { ip: clientIp(req), route: "login-app" });
+    return NextResponse.redirect(new URL("/konto?google=fehler", origin), 303);
+  };
   if (!/\bCinemoodApp\//.test(req.headers.get("user-agent") ?? "")) return fail();
   const form = await req.formData().catch(() => null);
   const ticket = form?.get("ticket");
@@ -23,6 +28,17 @@ export async function POST(req: NextRequest) {
   const user = redeemAppTicket(ticket, secret);
   if (!user) return fail();
   return handle(async () => {
+    // Ein Ticket gilt nur einmal: Die Signatur kommt als Eintrag in rate_limits (läuft dort nach 1 Stunde
+    // automatisch ab, das Ticket selbst nach 5 Minuten). Zweiter Versuch = Schlüssel schon vorhanden.
+    try {
+      await db()
+        .insertInto("rate_limits")
+        .values({ key: `app-ticket:${user.ticketId}`, tokens: 0, updated_at: new Date().toISOString() })
+        .execute();
+    } catch (err) {
+      if (isUniqueViolation(err)) return fail();
+      throw err;
+    }
     await startAccountSession(user.userId, user.email);
     return NextResponse.redirect(new URL("/konto?google=1", origin), 303);
   });

@@ -27,10 +27,12 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 \
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
+COPY --from=build --chown=node:node /app/scripts/proxy-headers.cjs ./proxy-headers.cjs
 # better-sqlite3 lädt die App erst zur Laufzeit, deshalb fehlt es im Standalone-Ordner
 COPY --from=deps --chown=node:node /app/node_modules/better-sqlite3 ./node_modules/better-sqlite3
 RUN mkdir -p /data && chown node:node /data
 USER node
 VOLUME /data
 EXPOSE 3000
-CMD ["node", "server.js"]
+# proxy-headers.cjs: gefälschte IP-Header entfernen (Rate-Limit), siehe Datei. Hinter eigenem Proxy: TRUST_PROXY=1
+CMD ["node", "-r", "./proxy-headers.cjs", "server.js"]

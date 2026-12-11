@@ -2,14 +2,15 @@
  * Digital Asset Links: Damit öffnen Einladungs-QR-Codes (/r/CODE) direkt in der Handy-App,
  * statt im Browser. Android lädt diese Datei beim Installieren der App und prüft den Signier-Schlüssel.
  *
- * Standard ist der Fingerabdruck des Sideload-Schlüssels aus android-tv/signing/. Wer die App mit einem
- * eigenen Schlüssel baut (GitHub-Secret CINEMOOD_KEYSTORE_B64), trägt dessen SHA-256 in ANDROID_CERT_SHA256 ein
+ * Standard ist der Fingerabdruck des geheimen Release-Schlüssels von pinguDevelopment (nur in den GitHub-Secrets,
+ * siehe docs/de/android-schluessel.md). Der Fingerabdruck selbst ist öffentlich und kein Geheimnis.
+ * Wer die App mit einem anderen Schlüssel baut, trägt dessen SHA-256 in ANDROID_CERT_SHA256 ein
  * (mehrere durch Komma getrennt).
  */
-const SIDELOAD_CERT = "1E:C3:3D:93:C4:49:D2:57:03:3E:B1:F6:42:EF:09:0A:C0:D6:9C:D1:53:C0:F8:80:B7:79:2D:EA:05:04:AE:B1";
+const RELEASE_CERT = "0E:2F:E9:4F:9D:FB:2C:44:66:B9:BB:E4:5A:4A:86:9B:2F:88:10:29:E8:3D:8A:20:1D:B7:7D:B1:CA:B3:08:02";
 
 export function GET() {
-  const certs = (process.env.ANDROID_CERT_SHA256 || SIDELOAD_CERT)
+  const certs = (process.env.ANDROID_CERT_SHA256 || RELEASE_CERT)
     .split(",")
     .map((s) => s.trim().toUpperCase())
     .filter((s) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(s));

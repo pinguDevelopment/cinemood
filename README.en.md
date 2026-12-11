@@ -48,6 +48,8 @@ see [docs/en/self-hosting.md](docs/en/self-hosting.md).
 - Setting up sign-in with Google or email: [docs/en/login-setup.md](docs/en/login-setup.md)
 - Train my Algorithm (train your own taste): [docs/en/train-my-algorithm.md](docs/en/train-my-algorithm.md)
 - Shared watchlist (e.g. with your partner): [docs/en/shared-watchlist.md](docs/en/shared-watchlist.md)
+- Security checklist for running the app: [docs/en/security-checklist.md](docs/en/security-checklist.md)
+- Signing key for the Android apps: [docs/en/android-signing-key.md](docs/en/android-signing-key.md)
 
 ## Security model (short version)
 

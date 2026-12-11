@@ -144,8 +144,8 @@ export function appTicket(userId: string, email: string, appHash: string): strin
   return `${body}.${ticketSig(body)}`;
 }
 
-/** Prüft Ticket und App-Geheimnis. */
-export function redeemAppTicket(ticket: string, secret: string): { userId: string; email: string } | null {
+/** Prüft Ticket und App-Geheimnis (einmalig einlösen: siehe /api/auth/app). */
+export function redeemAppTicket(ticket: string, secret: string): { userId: string; email: string; ticketId: string } | null {
   if (ticket.length > 1000 || secret.length > 200) return null;
   const [body, sig] = ticket.split(".");
   if (!body || !sig) return null;
@@ -158,7 +158,8 @@ export function redeemAppTicket(ticket: string, secret: string): { userId: strin
     const h = Buffer.from(b64url(sha256(secret)));
     const expected = Buffer.from(String(d.h));
     if (h.length !== expected.length || !timingSafeEqual(h, expected)) return null;
-    return { userId: String(d.u), email: String(d.e) };
+    // ticketId: eindeutig pro Ticket, damit es nur einmal eingelöst werden kann
+    return { userId: String(d.u), email: String(d.e), ticketId: sig.slice(0, 43) };
   } catch {
     return null;
   }

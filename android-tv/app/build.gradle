@@ -39,20 +39,14 @@ android {
 
     signingConfigs {
         release {
-            // Eigener Schlüssel über GitHub-Secrets möglich, sonst der Sideload-Schlüssel im Repo.
-            // Wichtig ist nur, dass jede Version mit demselben Schlüssel signiert ist,
-            // sonst lässt Android kein Update über die alte App zu.
+            // Signiert wird nur mit dem geheimen Schlüssel aus den GitHub-Secrets (nie aus dem Repo).
+            // Jede Version muss mit demselben Schlüssel signiert sein, sonst lässt Android kein Update zu.
             def ks = System.getenv("CINEMOOD_KEYSTORE")
             if (ks) {
                 storeFile file(ks)
                 storePassword System.getenv("CINEMOOD_KEYSTORE_PASSWORD")
                 keyAlias System.getenv("CINEMOOD_KEY_ALIAS")
                 keyPassword System.getenv("CINEMOOD_KEY_PASSWORD")
-            } else {
-                storeFile rootProject.file("signing/sideload.jks")
-                storePassword "cinemood-sideload"
-                keyAlias "cinemood"
-                keyPassword "cinemood-sideload"
             }
         }
     }
@@ -60,7 +54,8 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.release
+            // Ohne Secrets (z. B. Pull Requests von Forks): Test-APK mit dem Debug-Schlüssel, wird nie veröffentlicht
+            signingConfig System.getenv("CINEMOOD_KEYSTORE") ? signingConfigs.release : signingConfigs.debug
         }
     }
 

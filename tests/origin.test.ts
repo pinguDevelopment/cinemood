@@ -31,3 +31,10 @@ test("exakte Origin erlaubt", () => {
 test("kaputte Origin", () => {
   assert.equal(isAllowedOrigin("null", ["localhost"], tunnel), false);
 });
+
+test("Wildcard gilt in Produktion nicht", () => {
+  const opts = { wildcards: false };
+  assert.equal(isAllowedOrigin("https://abc123-3000.euw.devtunnels.ms", ["", "localhost:3000"], tunnel, opts), false);
+  assert.equal(isAllowedOrigin("https://choosify.example", [], tunnel, opts), true);
+  assert.equal(isAllowedOrigin("http://localhost:3000", ["", "localhost:3000"], tunnel, opts), true);
+});

@@ -47,8 +47,8 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      # Optional: eigener Signier-Schlüssel als Secret (base64 der .jks-Datei). Ohne Secrets
-      # wird mit dem Sideload-Schlüssel aus android-tv/signing/ signiert.
+      # Signier-Schlüssel nur aus den GitHub-Secrets (base64 der .jks-Datei, siehe docs/de/android-schluessel.md).
+      # Ohne Secrets entsteht nur eine Test-APK mit Debug-Schlüssel, die nie veröffentlicht wird.
       - name: Signier-Schlüssel aus Secrets
         env:
           KEYSTORE_B64: ${{ secrets.CINEMOOD_KEYSTORE_B64 }}
@@ -73,6 +73,12 @@ jobs:
           name: cinemood-tv-apk
           path: android-tv/cinemood-tv.apk
           if-no-files-found: error
+
+      - name: Ohne geheimen Schlüssel nichts veröffentlichen
+        if: (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.inputs.url == '')) && env.HAS_KEYSTORE != 'true'
+        run: |
+          echo "::error::Die GitHub-Secrets CINEMOOD_KEYSTORE_B64, CINEMOOD_KEYSTORE_PASSWORD, CINEMOOD_KEY_ALIAS und CINEMOOD_KEY_PASSWORD fehlen. Anleitung: docs/de/android-schluessel.md"
+          exit 1
 
       - name: Als Release "tv-app" veröffentlichen
         if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.inputs.url == '')

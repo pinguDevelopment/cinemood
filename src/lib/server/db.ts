@@ -98,6 +98,12 @@ function postgresDialect(): Dialect {
   // sslmode in der Adresse würde die Einstellung unten überschreiben
   url.searchParams.delete("sslmode");
   const ca = process.env.DATABASE_CA_CERT?.replace(/\\n/g, "\n");
+  if (!local && !ca) {
+    console.warn(
+      "Datenbank: Verbindung verschlüsselt, aber das Zertifikat wird nicht geprüft. " +
+        "Für volle Sicherheit DATABASE_CA_CERT setzen (Supabase: Project Settings -> Database -> SSL Configuration -> Download certificate).",
+    );
+  }
   return new PostgresDialect({
     pool: new Pool({
       connectionString: url.toString(),

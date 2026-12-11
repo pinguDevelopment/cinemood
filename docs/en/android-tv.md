@@ -75,8 +75,6 @@ Cinemood**.
 
 If you still have an older app without the "Check for updates" button, update once by hand: install the
 new APK exactly like the first time; the old version is replaced and your settings are kept.
-All versions are signed with the same key
-(`android-tv/signing/sideload.jks`). If you want your own secret key, create the secrets
-`CINEMOOD_KEYSTORE_B64` (the .jks file as Base64), `CINEMOOD_KEYSTORE_PASSWORD`, `CINEMOOD_KEY_ALIAS`
-and `CINEMOOD_KEY_PASSWORD` on GitHub under **Settings → Secrets and variables → Actions**. Note:
-after changing the key, the old app has to be uninstalled once.
+All versions are signed with the same secret key. It lives only in the GitHub secrets, never in the
+repo: [Set up the signing key](android-signing-key.md). Note: after changing the key, the old app has to
+be uninstalled once.
